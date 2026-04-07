@@ -36,7 +36,27 @@ def interpolate_gaps(
     target_cols: str | list[str] | None = None,
     add_flag: bool = False,
 ) -> pl.DataFrame:
-    """Linearly interpolate short null gaps within grouped downsampled time series."""
+    """Linearly interpolate short null gaps within grouped time series.
+
+    Parameters
+    ----------
+    df
+        Downsampled UID data with ``common_dt`` and target columns.
+    group_by
+        Column name or names defining independent interpolation groups.
+    max_gap
+        Maximum consecutive null run length to interpolate.
+    target_cols
+        Column name or names to interpolate. When ``None``, uses
+        ``["temperature", "activity_index"]``.
+    add_flag
+        Whether to add ``.interpolated`` indicating rows filled by interpolation.
+
+    Returns
+    -------
+    polars.DataFrame
+        Data with short bounded null gaps interpolated within each group.
+    """
     groups = [group_by] if isinstance(group_by, str) else group_by
     targets = ["temperature", "activity_index"] if target_cols is None else target_cols
     targets = [targets] if isinstance(targets, str) else targets

@@ -19,7 +19,20 @@ def flag_temperature_outliers(
     df: pl.DataFrame,
     threshold: float = 1,
 ) -> pl.DataFrame:
-    """Flag per-RFID temperature jumps larger than ``threshold`` degrees Celsius."""
+    """Flag per-RFID temperature jumps larger than a threshold.
+
+    Parameters
+    ----------
+    df
+        UID data with ``datetime``, ``rfid``, and ``temperature`` columns.
+    threshold
+        Maximum allowed point-to-point temperature jump in degrees Celsius.
+
+    Returns
+    -------
+    polars.DataFrame
+        Input rows with ``temp_diff`` and ``outlier_global`` columns added.
+    """
     return (
         df.sort(["rfid", "datetime"])
         .with_columns(
@@ -36,7 +49,25 @@ def downsample_temperature(
     n: int = 1,
     precision: Precision = "minute",
 ) -> pl.DataFrame:
-    """Summarize temperature by median in regular time bins."""
+    """Summarize temperature by median in regular time bins.
+
+    Parameters
+    ----------
+    df
+        UID data with ``datetime``, ``rfid``, ``session_name``, ``matrix_name``,
+        and ``temperature`` columns.
+    n
+        Number of time units per bin.
+    precision
+        Time unit for binning. Supported values are ``"second"``, ``"minute"``,
+        ``"hour"``, and ``"day"``.
+
+    Returns
+    -------
+    polars.DataFrame
+        Downsampled temperature by ``session_name``, ``rfid``, ``matrix_name``,
+        and ``common_dt``.
+    """
     interval = every(n, precision)
     out = (
         df.with_columns(pl.col("datetime").dt.truncate(interval).alias("common_dt"))
@@ -53,7 +84,22 @@ def plot_outliers(
     output_dir: str | Path,
     filepath: str | Path,
 ) -> Path:
-    """Write an outlier diagnostic plot and return the PNG path."""
+    """Write an outlier diagnostic plot and return the PNG path.
+
+    Parameters
+    ----------
+    df_flagged
+        Output from ``flag_temperature_outliers()``.
+    output_dir
+        Directory where ``clean_plots/`` will be created.
+    filepath
+        Original UID CSV path used to derive the plot file name.
+
+    Returns
+    -------
+    pathlib.Path
+        Path to the written PNG file.
+    """
     return _plot_temperature(
         df_flagged,
         x_col="datetime",
@@ -69,7 +115,22 @@ def plot_downsampled_temperature(
     output_dir: str | Path,
     filepath: str | Path,
 ) -> Path:
-    """Write a downsampled temperature trace plot and return the PNG path."""
+    """Write a downsampled temperature trace plot and return the PNG path.
+
+    Parameters
+    ----------
+    df_down
+        Output from ``downsample_temperature()``.
+    output_dir
+        Directory where ``clean_plots/`` will be created.
+    filepath
+        Original UID CSV path used to derive the plot file name.
+
+    Returns
+    -------
+    pathlib.Path
+        Path to the written PNG file.
+    """
     return _plot_temperature(
         df_down,
         x_col="common_dt",
@@ -122,7 +183,40 @@ def clean_raw_uid(
     flicker_alt_rate_thr: float = 0.40,
     flicker_contiguous_thr: float = 0.65,
 ) -> dict[str, pl.DataFrame]:
-    """Read, clean, downsample, and optionally plot one raw UID CSV export."""
+    """Read, clean, downsample, and optionally plot one raw UID CSV export.
+
+    Parameters
+    ----------
+    filepath
+        Path to a raw UID CSV export.
+    n
+        Number of time units per downsampling bin.
+    precision
+        Time unit for downsampling.
+    outlier_threshold_celsius
+        Maximum allowed point-to-point temperature jump before a row is flagged
+        as an outlier.
+    output_dir
+        Directory used for diagnostic plots when ``plot=True``.
+    plot
+        Whether to write outlier and downsampled-temperature diagnostic plots.
+    flicker_correction
+        Whether to apply minute-level zone flicker correction before computing
+        activity.
+    flicker_dominant_two_thr
+        Minimum fraction of observations in the two dominant zones for flicker
+        correction.
+    flicker_alt_rate_thr
+        Minimum ABAB alternation rate for flicker correction.
+    flicker_contiguous_thr
+        Minimum contiguous-transition fraction for flicker correction.
+
+    Returns
+    -------
+    dict[str, polars.DataFrame]
+        Dictionary with ``"temperature"`` and ``"activity"`` downsampled data
+        frames.
+    """
     df_flagged = flag_temperature_outliers(
         read_raw_uid_csv(filepath),
         threshold=outlier_threshold_celsius,

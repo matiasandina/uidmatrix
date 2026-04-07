@@ -25,7 +25,37 @@ def process_all_uid_files(
     flicker_alt_rate_thr: float = 0.40,
     flicker_contiguous_thr: float = 0.65,
 ) -> list[Path]:
-    """Process all raw UID CSV exports in a directory into grouped output files."""
+    """Process all raw UID CSV exports in a directory into grouped output files.
+
+    Parameters
+    ----------
+    raw_export_dir
+        Directory containing raw UID ``.CSV`` exports.
+    output_dir
+        Directory where grouped cleaned CSV files are written.
+    n
+        Number of time units per downsampling bin.
+    precision
+        Time unit for downsampling.
+    outlier_threshold
+        Maximum allowed point-to-point temperature jump before outlier removal.
+    overwrite
+        Existing-output policy: ``"error"``, ``"skip"``, or ``"replace"``.
+    flicker_correction
+        Whether to apply zone flicker correction before computing activity.
+    flicker_dominant_two_thr
+        Minimum fraction of observations in the two dominant zones for flicker
+        correction.
+    flicker_alt_rate_thr
+        Minimum ABAB alternation rate for flicker correction.
+    flicker_contiguous_thr
+        Minimum contiguous-transition fraction for flicker correction.
+
+    Returns
+    -------
+    list[pathlib.Path]
+        Paths to written CSV output files.
+    """
     if overwrite not in {"error", "skip", "replace"}:
         raise ValueError("overwrite must be 'error', 'skip', or 'replace'")
 

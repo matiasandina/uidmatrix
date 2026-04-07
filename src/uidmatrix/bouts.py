@@ -34,7 +34,25 @@ def _fill_bouts_greedy(cond: list[bool | None], max_gap: int = 2) -> list[bool]:
 
 
 def estimate_sampling_interval(df: pl.DataFrame, group_by: str | list[str]) -> float:
-    """Estimate a shared sampling interval in minutes across grouped time series."""
+    """Estimate a shared sampling interval in minutes across grouped time series.
+
+    Parameters
+    ----------
+    df
+        Data with a ``common_dt`` timestamp column.
+    group_by
+        Column name or names defining independent time series.
+
+    Returns
+    -------
+    float
+        Shared sampling interval in minutes.
+
+    Raises
+    ------
+    ValueError
+        If any group has irregular intervals or groups have different intervals.
+    """
     groups = [group_by] if isinstance(group_by, str) else group_by
     intervals: set[float] = set()
     for group in df.sort([*groups, "common_dt"]).partition_by(
@@ -77,7 +95,40 @@ def quantify_temp_bouts(  # noqa: PLR0912
     drop_single_point_bouts: bool = False,
     fill_undetected_groups: bool = True,
 ) -> pl.DataFrame:
-    """Quantify contiguous temperature bouts above or below a threshold."""
+    """Quantify contiguous temperature bouts above or below a threshold.
+
+    Parameters
+    ----------
+    df
+        Long-format temperature data with ``rfid``, ``common_dt``, ``variable``,
+        and ``value`` columns. The ``variable`` column must be ``"temperature"``
+        for every row.
+    threshold
+        Temperature threshold used for bout detection.
+    group_by
+        Column name or names defining independent bout-detection groups.
+    sampling_interval
+        Sampling interval in minutes, or a callable returning that value.
+    direction
+        ``"below"`` detects values less than or equal to ``threshold``;
+        ``"above"`` detects values greater than or equal to ``threshold``.
+    greedy
+        Whether to allow short null gaps within bouts.
+    max_gap
+        Maximum consecutive null run length allowed when ``greedy=True``.
+    duration_mode
+        ``"strict"`` computes ``end - start``. ``"inclusive"`` adds the
+        sampling interval.
+    drop_single_point_bouts
+        Whether to remove zero-duration bouts.
+    fill_undetected_groups
+        Whether to keep groups without detected bouts as true-zero rows.
+
+    Returns
+    -------
+    polars.DataFrame
+        Bout summaries with ``start``, ``end``, and ``duration_minutes``.
+    """
     required = {"rfid", "common_dt", "variable", "value"}
     missing = sorted(required.difference(df.columns))
     if missing:
