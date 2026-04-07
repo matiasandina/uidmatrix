@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use uidmatrix, please cite it as below."
+title: "uidmatrix: Python interface for UID Mouse Matrix exports"
+authors:
+  - family-names: Andina
+    given-names: Matias
+    orcid: "https://orcid.org/0000-0002-1996-2539"
+version: 0.1.0
+date-released: 2026-04-07
+url: "https://github.com/matiasandina/uidmatrix"
+license: MIT

@@ -1,5 +1,6 @@
 """Python interface for UID Mouse Matrix exports."""
 
+from uidmatrix.__about__ import __version__ as __version__
 from uidmatrix.activity import calculate_activity, downsample_activity
 from uidmatrix.batch import process_all_uid_files
 from uidmatrix.bouts import estimate_sampling_interval, quantify_temp_bouts

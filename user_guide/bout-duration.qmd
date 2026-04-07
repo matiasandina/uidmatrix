@@ -1,0 +1,123 @@
+---
+title: "Understanding Bout Detection and Duration"
+description: "How threshold direction, duration mode, and true-zero filling affect temperature bout summaries."
+---
+
+`quantify_temp_bouts()` detects contiguous periods where temperature is above or
+below a threshold. This guide uses a small toy dataset to show how the main
+options change the output.
+
+## Example Data
+
+```python
+from datetime import datetime, timedelta
+
+import polars as pl
+
+rfids = ["RFID_A1", "RFID_B2", "RFID_C3", "RFID_C4"]
+times = [datetime(2025, 1, 1) + timedelta(minutes=i) for i in range(10)]
+values = [
+    37, 34, 34, 37, 37, 34, 37, 37, 34, 34,  # A1
+    37, None, 34, 34, 37, 37, None, None, 37, 34,  # B2
+    *([34] * 10),  # C3, always below
+    *([37] * 10),  # C4, never below
+]
+
+df = pl.DataFrame(
+    {
+        "rfid": [rfid for rfid in rfids for _ in times],
+        "common_dt": times * len(rfids),
+        "session_name": ["sample_session"] * 40,
+        "variable": ["temperature"] * 40,
+        "value": values,
+    }
+)
+```
+
+## Strict Duration
+
+Strict duration calculates `end - start`. A bout made from a single sampled
+timepoint has duration `0`.
+
+```python
+from uidmatrix import quantify_temp_bouts
+
+strict_bouts = quantify_temp_bouts(
+    df,
+    threshold=35,
+    sampling_interval=1,
+    direction="below",
+    duration_mode="strict",
+)
+```
+
+## Inclusive Duration
+
+Inclusive duration adds the sampling interval. This treats each sample as
+representing the interval that follows it.
+
+```python
+inclusive_bouts = quantify_temp_bouts(
+    df,
+    threshold=35,
+    sampling_interval=1,
+    direction="below",
+    duration_mode="inclusive",
+)
+```
+
+Every inclusive bout duration is greater than or equal to the matching strict
+duration.
+
+## Dropping Single-Point Bouts
+
+Use `drop_single_point_bouts=True` to remove zero-duration bouts under strict
+duration mode.
+
+```python
+drop_singletons = quantify_temp_bouts(
+    df,
+    threshold=35,
+    sampling_interval=1,
+    direction="below",
+    duration_mode="strict",
+    drop_single_point_bouts=True,
+)
+```
+
+## Filling Undetected Groups
+
+When `fill_undetected_groups=True`, groups with no detected bouts remain in the
+output with `duration_minutes = 0`. This is useful when every animal should stay
+in the denominator for modeling or reporting.
+
+```python
+filled = quantify_temp_bouts(
+    df,
+    threshold=20,
+    sampling_interval=1,
+    direction="below",
+    fill_undetected_groups=True,
+)
+```
+
+Set `fill_undetected_groups=False` to omit groups without bouts.
+
+```python
+empty = quantify_temp_bouts(
+    df,
+    threshold=20,
+    sampling_interval=1,
+    direction="below",
+    fill_undetected_groups=False,
+)
+```
+
+## Options Summary
+
+| Parameter | Effect |
+| --- | --- |
+| `direction` | `"below"` finds values `<= threshold`; `"above"` finds values `>= threshold`. |
+| `duration_mode` | `"strict"` uses `end - start`; `"inclusive"` adds `sampling_interval`. |
+| `drop_single_point_bouts` | Removes bouts where `start == end` under strict mode. |
+| `fill_undetected_groups` | Keeps true-zero groups in the output. |

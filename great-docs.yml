@@ -98,6 +98,12 @@ reference:
       - interpolate_gaps
       - quantify_temp_bouts
 
+user_guide:
+  - section: Get Started
+    contents:
+      - step-by-step-workflow.qmd
+      - bout-duration.qmd
+
 # Site Settings
 # -------------
 # site:

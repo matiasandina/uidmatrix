@@ -1,0 +1,122 @@
+---
+title: "Step-by-Step UID Workflow"
+description: "Read, clean, downsample, interpolate, and summarize one UID export."
+---
+
+This guide mirrors the R package workflow in Python. It walks through the lower
+level functions that sit underneath `process_all_uid_files()`.
+
+## 1. Read Raw Data
+
+```python
+from uidmatrix import read_raw_uid_csv
+
+file_path = "temperature/raw_data/session_1_of_1.CSV"
+raw = read_raw_uid_csv(file_path)
+```
+
+`read_raw_uid_csv()` cleans column names, validates the expected UID export
+columns, and parses the raw `date` column into `datetime`.
+
+UID raw CSV exports are expected to contain:
+
+- `Date`
+- `RFID`
+- `Temperature`
+- `Session Name`
+- `Matrix Name`
+- `Zone`
+
+## 2. Flag Temperature Outliers
+
+```python
+import polars as pl
+
+from uidmatrix import flag_temperature_outliers
+
+flagged = flag_temperature_outliers(raw, threshold=1)
+clean = flagged.filter(~pl.col("outlier_global")).drop(
+    ["temp_diff", "outlier_global"]
+)
+```
+
+The outlier rule is intentionally simple: within each RFID, temperature jumps
+larger than `threshold` degrees Celsius are flagged after sorting by `datetime`.
+This is most appropriate for relatively high-frequency raw detections.
+
+## 3. Calculate Activity
+
+```python
+from uidmatrix import calculate_activity
+
+with_activity = calculate_activity(clean)
+```
+
+Activity is computed from UID Mouse Matrix zone transitions. The current port
+uses the same 8-zone coordinate model as the R package and reports transition
+distance in inches.
+
+## 4. Downsample Temperature and Activity
+
+```python
+from uidmatrix import downsample_activity, downsample_temperature
+
+temperature = downsample_temperature(
+    with_activity,
+    n=1,
+    precision="minute",
+)
+
+activity = downsample_activity(
+    with_activity,
+    n=1,
+    precision="minute",
+)
+```
+
+`downsample_temperature()` summarizes temperature by median. `downsample_activity()`
+summarizes activity by total transition distance. Both functions use a shared
+`common_dt` bin so subjects can be joined on a regular time base.
+
+```python
+merged = temperature.join(
+    activity,
+    on=["session_name", "rfid", "matrix_name", "common_dt"],
+    how="left",
+)
+```
+
+## 5. Interpolate Short Gaps
+
+```python
+from uidmatrix import interpolate_gaps
+
+interpolated = interpolate_gaps(
+    merged,
+    group_by=["rfid", "session_name", "matrix_name"],
+    max_gap=10,
+    target_cols=["temperature", "activity_index"],
+    add_flag=True,
+)
+```
+
+`interpolate_gaps()` performs linear interpolation only for null runs that are
+short enough and bounded on both sides. Use `.interpolated` to audit which rows
+were filled.
+
+## 6. Batch Processing
+
+For routine preprocessing, use the batch wrapper:
+
+```python
+from uidmatrix import process_all_uid_files
+
+process_all_uid_files(
+    raw_export_dir="temperature/raw_data",
+    output_dir="temperature/data",
+    overwrite="error",
+)
+```
+
+The batch workflow groups split UID CSV files by shared base name, processes
+each group, and writes cleaned long-format CSV files to `temperature/data`.
