@@ -22,14 +22,13 @@ jobs:
       - name: Install package and dependencies
         run: |
           python -m pip install uv
-          uv sync
-          uv pip install great-docs
+          uv sync --group docs --group dev
 
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2
 
       - name: Build docs
-        run: great-docs build
+        run: uv run great-docs build
 
       - name: Save docs artifact
         uses: actions/upload-artifact@v7
