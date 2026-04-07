@@ -65,6 +65,7 @@ def _complete_time_grid(
 
 
 def calculate_activity(df: pl.DataFrame) -> pl.DataFrame:
+    """Compute UID Mouse Matrix transition distance between sequential zone visits."""
     return (
         df.sort(["rfid", "datetime"])
         .with_columns(pl.col("zone").shift(1).over("rfid").alias("prev_zone"))
@@ -83,6 +84,7 @@ def downsample_activity(
     n: int = 1,
     precision: Precision = "minute",
 ) -> pl.DataFrame:
+    """Sum activity index values into regular time bins by session, RFID, and matrix."""
     if ".flicker_corrected" not in df.columns:
         df = df.with_columns(pl.lit(False).alias(".flicker_corrected"))
 

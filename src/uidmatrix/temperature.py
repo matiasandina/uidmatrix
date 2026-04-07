@@ -19,6 +19,7 @@ def flag_temperature_outliers(
     df: pl.DataFrame,
     threshold: float = 1,
 ) -> pl.DataFrame:
+    """Flag per-RFID temperature jumps larger than ``threshold`` degrees Celsius."""
     return (
         df.sort(["rfid", "datetime"])
         .with_columns(
@@ -35,6 +36,7 @@ def downsample_temperature(
     n: int = 1,
     precision: Precision = "minute",
 ) -> pl.DataFrame:
+    """Summarize temperature by median in regular time bins."""
     interval = every(n, precision)
     out = (
         df.with_columns(pl.col("datetime").dt.truncate(interval).alias("common_dt"))
@@ -51,6 +53,7 @@ def plot_outliers(
     output_dir: str | Path,
     filepath: str | Path,
 ) -> Path:
+    """Write an outlier diagnostic plot and return the PNG path."""
     return _plot_temperature(
         df_flagged,
         x_col="datetime",
@@ -66,6 +69,7 @@ def plot_downsampled_temperature(
     output_dir: str | Path,
     filepath: str | Path,
 ) -> Path:
+    """Write a downsampled temperature trace plot and return the PNG path."""
     return _plot_temperature(
         df_down,
         x_col="common_dt",
@@ -118,6 +122,7 @@ def clean_raw_uid(
     flicker_alt_rate_thr: float = 0.40,
     flicker_contiguous_thr: float = 0.65,
 ) -> dict[str, pl.DataFrame]:
+    """Read, clean, downsample, and optionally plot one raw UID CSV export."""
     df_flagged = flag_temperature_outliers(
         read_raw_uid_csv(filepath),
         threshold=outlier_threshold_celsius,

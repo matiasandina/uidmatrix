@@ -12,13 +12,19 @@ dependencies = [
     "polars>=1.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/matiasandina/uidmatrix"
+Documentation = "https://matiasandina.github.io/uidmatrix/"
+Repository = "https://github.com/matiasandina/uidmatrix"
+Issues = "https://github.com/matiasandina/uidmatrix/issues"
+
 [dependency-groups]
 dev = [
     "pytest>=8.0",
     "ruff>=0.8",
 ]
 docs = [
-    "quartodoc>=0.9",
+    "great-docs>=0.1",
 ]
 
 [tool.ruff]

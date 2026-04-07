@@ -56,9 +56,10 @@ The port should match these R behaviors:
 
 ## Docs
 
-Docs are scaffolded for a Posit-flavored path using Quarto plus `quartodoc`. If
-that ends up not being the intended "great docs" tool, the package can fall back
-to a typical MkDocs/Sphinx stack without changing source layout.
+Docs are scaffolded with Posit's `great-docs`, which generates a Quarto site and
+GitHub Pages workflow for Python package API documentation. If that ends up too
+immature for this package, the source layout is still compatible with a typical
+Quarto/`quartodoc`, MkDocs, or Sphinx setup.
 
 ## Remaining Work
 

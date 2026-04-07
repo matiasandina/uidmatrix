@@ -8,3 +8,8 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Documentation build output
+great-docs/
+_site/
+.quarto/

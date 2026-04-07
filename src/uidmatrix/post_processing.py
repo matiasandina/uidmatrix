@@ -36,6 +36,7 @@ def interpolate_gaps(
     target_cols: str | list[str] | None = None,
     add_flag: bool = False,
 ) -> pl.DataFrame:
+    """Linearly interpolate short null gaps within grouped downsampled time series."""
     groups = [group_by] if isinstance(group_by, str) else group_by
     targets = ["temperature", "activity_index"] if target_cols is None else target_cols
     targets = [targets] if isinstance(targets, str) else targets

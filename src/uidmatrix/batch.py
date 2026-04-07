@@ -25,6 +25,7 @@ def process_all_uid_files(
     flicker_alt_rate_thr: float = 0.40,
     flicker_contiguous_thr: float = 0.65,
 ) -> list[Path]:
+    """Process all raw UID CSV exports in a directory into grouped output files."""
     if overwrite not in {"error", "skip", "replace"}:
         raise ValueError("overwrite must be 'error', 'skip', or 'replace'")
 

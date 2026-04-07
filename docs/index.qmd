@@ -1,5 +1,0 @@
-# uidmatrix
-
-Python interface for UID Mouse Matrix exports.
-
-See `PORT_SPEC.md` for the current porting contract.

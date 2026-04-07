@@ -34,6 +34,7 @@ def _fill_bouts_greedy(cond: list[bool | None], max_gap: int = 2) -> list[bool]:
 
 
 def estimate_sampling_interval(df: pl.DataFrame, group_by: str | list[str]) -> float:
+    """Estimate a shared sampling interval in minutes across grouped time series."""
     groups = [group_by] if isinstance(group_by, str) else group_by
     intervals: set[float] = set()
     for group in df.sort([*groups, "common_dt"]).partition_by(
@@ -76,6 +77,7 @@ def quantify_temp_bouts(  # noqa: PLR0912
     drop_single_point_bouts: bool = False,
     fill_undetected_groups: bool = True,
 ) -> pl.DataFrame:
+    """Quantify contiguous temperature bouts above or below a threshold."""
     required = {"rfid", "common_dt", "variable", "value"}
     missing = sorted(required.difference(df.columns))
     if missing:

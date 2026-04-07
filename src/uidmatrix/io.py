@@ -24,6 +24,7 @@ def read_raw_uid_csv(
     filepath: str | Path,
     dt_format: str = "%Y/%m/%d %H:%M:%S",
 ) -> pl.DataFrame:
+    """Read a raw UID CSV export and add a parsed ``datetime`` column."""
     df = pl.read_csv(filepath)
     df = df.rename({name: _clean_name(name) for name in df.columns})
 
@@ -42,8 +43,10 @@ def read_raw_uid_csv(
 
 
 def extract_base_name(filename: str | Path) -> str:
+    """Remove a UID split-file suffix such as ``_1_of_3.CSV`` from a file name."""
     return re.sub(r"_\d+_of_\d+\.CSV$", "", Path(filename).name)
 
 
 def find_raw_export_files(raw_export_dir: str | Path) -> list[Path]:
+    """Return raw UID export files with an uppercase ``.CSV`` extension."""
     return sorted(Path(raw_export_dir).glob("*.CSV"))
