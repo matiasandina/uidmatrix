@@ -1,0 +1,81 @@
+from __future__ import annotations
+
+from collections import defaultdict
+from pathlib import Path
+from typing import Literal
+
+import polars as pl
+
+from pyuid._time import Precision
+from pyuid.io import extract_base_name, find_raw_export_files
+from pyuid.temperature import clean_raw_uid
+
+OverwritePolicy = Literal["error", "skip", "replace"]
+
+
+def process_all_uid_files(
+    raw_export_dir: str | Path = "temperature/raw_data",
+    output_dir: str | Path = "temperature/data",
+    n: int = 1,
+    precision: Precision = "minute",
+    outlier_threshold: float = 1,
+    overwrite: OverwritePolicy = "error",
+    flicker_correction: bool = True,
+    flicker_dominant_two_thr: float = 0.65,
+    flicker_alt_rate_thr: float = 0.40,
+    flicker_contiguous_thr: float = 0.65,
+) -> list[Path]:
+    if overwrite not in {"error", "skip", "replace"}:
+        raise ValueError("overwrite must be 'error', 'skip', or 'replace'")
+
+    groups: dict[str, list[Path]] = defaultdict(list)
+    for path in find_raw_export_files(raw_export_dir):
+        groups[extract_base_name(path)].append(path)
+
+    output = Path(output_dir)
+    output.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for group_name, files in groups.items():
+        output_path = output / f"{group_name}.csv"
+        if output_path.exists():
+            if overwrite == "skip":
+                continue
+            if overwrite == "error":
+                raise FileExistsError(output_path)
+
+        cleaned = [
+            clean_raw_uid(
+                path,
+                n=n,
+                precision=precision,
+                outlier_threshold_celsius=outlier_threshold,
+                output_dir=output,
+                plot=False,
+                flicker_correction=flicker_correction,
+                flicker_dominant_two_thr=flicker_dominant_two_thr,
+                flicker_alt_rate_thr=flicker_alt_rate_thr,
+                flicker_contiguous_thr=flicker_contiguous_thr,
+            )
+            for path in files
+        ]
+        parts: list[pl.DataFrame] = []
+        for result in cleaned:
+            parts.append(
+                result["temperature"]
+                .with_columns(
+                    pl.lit("temperature").alias("variable"),
+                    pl.col("temperature").alias("value"),
+                )
+                .drop("temperature")
+            )
+            parts.append(
+                result["activity"]
+                .with_columns(
+                    pl.lit("activity").alias("variable"),
+                    pl.col("activity_index").alias("value"),
+                )
+                .drop("activity_index")
+            )
+        pl.concat(parts, how="diagonal_relaxed").write_csv(output_path)
+        written.append(output_path)
+    return written

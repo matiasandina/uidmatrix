@@ -1,0 +1,157 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import polars as pl
+
+from pyuid._time import Precision, every
+from pyuid.activity import (
+    _complete_time_grid,
+    calculate_activity,
+    downsample_activity,
+    flicker_correct_zone_stream,
+)
+from pyuid.io import read_raw_uid_csv
+
+
+def flag_temperature_outliers(
+    df: pl.DataFrame,
+    threshold: float = 1,
+) -> pl.DataFrame:
+    return (
+        df.sort(["rfid", "datetime"])
+        .with_columns(
+            (pl.col("temperature") - pl.col("temperature").shift(1).over("rfid"))
+            .abs()
+            .alias("temp_diff")
+        )
+        .with_columns((pl.col("temp_diff") > threshold).alias("outlier_global"))
+    )
+
+
+def downsample_temperature(
+    df: pl.DataFrame,
+    n: int = 1,
+    precision: Precision = "minute",
+) -> pl.DataFrame:
+    interval = every(n, precision)
+    out = (
+        df.with_columns(pl.col("datetime").dt.truncate(interval).alias("common_dt"))
+        .group_by(["session_name", "rfid", "common_dt", "matrix_name"])
+        .agg(pl.col("temperature").median().alias("temperature"))
+    )
+    return _complete_time_grid(out, value_columns={"temperature": None}).sort(
+        ["session_name", "rfid", "matrix_name", "common_dt"]
+    )
+
+
+def plot_outliers(
+    df_flagged: pl.DataFrame,
+    output_dir: str | Path,
+    filepath: str | Path,
+) -> Path:
+    return _plot_temperature(
+        df_flagged,
+        x_col="datetime",
+        output_dir=output_dir,
+        filepath=filepath,
+        suffix="_outliers",
+        highlight_outliers=True,
+    )
+
+
+def plot_downsampled_temperature(
+    df_down: pl.DataFrame,
+    output_dir: str | Path,
+    filepath: str | Path,
+) -> Path:
+    return _plot_temperature(
+        df_down,
+        x_col="common_dt",
+        output_dir=output_dir,
+        filepath=filepath,
+        suffix="_downsampled",
+        highlight_outliers=False,
+    )
+
+
+def _plot_temperature(
+    df: pl.DataFrame,
+    *,
+    x_col: str,
+    output_dir: str | Path,
+    filepath: str | Path,
+    suffix: str,
+    highlight_outliers: bool,
+) -> Path:
+    plot_dir = Path(output_dir) / "clean_plots"
+    plot_dir.mkdir(parents=True, exist_ok=True)
+    out = plot_dir / f"{Path(filepath).stem}{suffix}.png"
+
+    rfids = df.select("rfid").unique().sort("rfid").to_series().to_list()
+    fig, axes = plt.subplots(len(rfids), 1, figsize=(12, max(4, 2.5 * len(rfids))))
+    if len(rfids) == 1:
+        axes = [axes]
+    for ax, rfid in zip(axes, rfids, strict=True):
+        chunk = df.filter(pl.col("rfid") == rfid).sort(x_col)
+        ax.plot(chunk[x_col], chunk["temperature"])
+        if highlight_outliers and "outlier_global" in chunk.columns:
+            outs = chunk.filter(pl.col("outlier_global"))
+            ax.scatter(outs[x_col], outs["temperature"], color="red")
+        ax.set_title(str(rfid))
+    fig.tight_layout()
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def clean_raw_uid(
+    filepath: str | Path,
+    n: int = 1,
+    precision: Precision = "minute",
+    outlier_threshold_celsius: float = 1,
+    output_dir: str | Path = "temperature/data",
+    plot: bool = True,
+    flicker_correction: bool = True,
+    flicker_dominant_two_thr: float = 0.65,
+    flicker_alt_rate_thr: float = 0.40,
+    flicker_contiguous_thr: float = 0.65,
+) -> dict[str, pl.DataFrame]:
+    df_flagged = flag_temperature_outliers(
+        read_raw_uid_csv(filepath),
+        threshold=outlier_threshold_celsius,
+    )
+    df_filtered = df_flagged.filter(~pl.col("outlier_global")).drop(
+        ["temp_diff", "outlier_global"]
+    )
+    temperature = downsample_temperature(df_filtered, n=n, precision=precision)
+
+    if flicker_correction:
+        activity_input = flicker_correct_zone_stream(
+            df_filtered,
+            n=n,
+            precision=precision,
+            dominant_two_thr=flicker_dominant_two_thr,
+            alt_rate_thr=flicker_alt_rate_thr,
+            contiguous_thr=flicker_contiguous_thr,
+        )
+    else:
+        activity_input = df_filtered.with_columns(
+            pl.col("zone").alias("zone_corrected"),
+            pl.lit(False).alias(".flicker_corrected"),
+        )
+
+    activity = downsample_activity(
+        calculate_activity(
+            activity_input.with_columns(pl.col("zone_corrected").alias("zone"))
+        ),
+        n=n,
+        precision=precision,
+    )
+
+    if plot:
+        plot_outliers(df_flagged, output_dir, filepath)
+        plot_downsampled_temperature(temperature, output_dir, filepath)
+
+    return {"temperature": temperature, "activity": activity}
