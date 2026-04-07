@@ -1,4 +1,4 @@
-# pyuid
+# uidmatrix
 
 Python interface for UID Mouse Matrix exports.
 

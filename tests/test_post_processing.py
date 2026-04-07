@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 import polars as pl
 
-from pyuid import interpolate_gaps
+from uidmatrix import interpolate_gaps
 
 
 def test_interpolate_gaps_interpolates_only_short_gaps():

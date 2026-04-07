@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 import polars as pl
 
-from pyuid import estimate_sampling_interval, quantify_temp_bouts
+from uidmatrix import estimate_sampling_interval, quantify_temp_bouts
 
 
 def test_estimate_sampling_interval_returns_shared_interval():

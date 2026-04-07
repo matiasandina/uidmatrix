@@ -1,4 +1,4 @@
-# pyuid Port Spec
+# uidmatrix Port Spec
 
 This package is a Python port of the sibling R package at `../uid`.
 

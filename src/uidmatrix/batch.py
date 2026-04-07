@@ -6,9 +6,9 @@ from typing import Literal
 
 import polars as pl
 
-from pyuid._time import Precision
-from pyuid.io import extract_base_name, find_raw_export_files
-from pyuid.temperature import clean_raw_uid
+from uidmatrix._time import Precision
+from uidmatrix.io import extract_base_name, find_raw_export_files
+from uidmatrix.temperature import clean_raw_uid
 
 OverwritePolicy = Literal["error", "skip", "replace"]
 

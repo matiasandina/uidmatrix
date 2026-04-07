@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import polars as pl
 
-from pyuid._time import Precision, every
+from uidmatrix._time import Precision, every
 
 _FLOAT_TOLERANCE = 1e-8
 _TOP_ZONE_COUNT = 2

@@ -1,5 +1,5 @@
 [project]
-name = "pyuid"
+name = "uidmatrix"
 version = "0.1.0"
 description = "Python interface for UID Mouse Matrix exports"
 readme = "README.md"

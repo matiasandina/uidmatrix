@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from pyuid import extract_base_name, read_raw_uid_csv
+from uidmatrix import extract_base_name, read_raw_uid_csv
 
 
 def test_read_raw_uid_csv_parses_datetime_and_returns_columns(tmp_path):

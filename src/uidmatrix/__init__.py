@@ -1,11 +1,11 @@
 """Python interface for UID Mouse Matrix exports."""
 
-from pyuid.activity import calculate_activity, downsample_activity
-from pyuid.batch import process_all_uid_files
-from pyuid.bouts import estimate_sampling_interval, quantify_temp_bouts
-from pyuid.io import extract_base_name, find_raw_export_files, read_raw_uid_csv
-from pyuid.post_processing import interpolate_gaps
-from pyuid.temperature import (
+from uidmatrix.activity import calculate_activity, downsample_activity
+from uidmatrix.batch import process_all_uid_files
+from uidmatrix.bouts import estimate_sampling_interval, quantify_temp_bouts
+from uidmatrix.io import extract_base_name, find_raw_export_files, read_raw_uid_csv
+from uidmatrix.post_processing import interpolate_gaps
+from uidmatrix.temperature import (
     clean_raw_uid,
     downsample_temperature,
     flag_temperature_outliers,

@@ -5,14 +5,14 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import polars as pl
 
-from pyuid._time import Precision, every
-from pyuid.activity import (
+from uidmatrix._time import Precision, every
+from uidmatrix.activity import (
     _complete_time_grid,
     calculate_activity,
     downsample_activity,
     flicker_correct_zone_stream,
 )
-from pyuid.io import read_raw_uid_csv
+from uidmatrix.io import read_raw_uid_csv
 
 
 def flag_temperature_outliers(
